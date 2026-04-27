@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTN-ONLINE Tool</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f7f9; margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; }
+        .form-box { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; margin-bottom: 20px; }
+        h2 { color: #b30000; text-align: center; margin: 0 0 15px 0; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        .btn { width: 100%; padding: 15px; background: #b30000; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; transition: 0.3s; }
+        .btn:active { transform: scale(0.98); }
+        
+        #preview-area { display: none; text-align: center; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 420px; }
+        #finalImage { width: 100%; border: 2px solid #b30000; border-radius: 8px; margin-top: 10px; }
+        .dl-link { display: inline-block; margin-top: 15px; padding: 12px 25px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; }
+        canvas { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="form-box">
+    <h2>CTN-ONLINE</h2>
+    <div class="input-group"><label>User ID</label><input type="text" id="id" placeholder="যেমন: LS 0284"></div>
+    <div class="input-group"><label>Customer Name</label><input type="text" id="name"></div>
+    <div class="input-group">
+        <label>Area</label>
+        <select id="area">
+            <option value="Highway Home">Highway Home</option>
+            <option value="New Highway Home">New Highway Home</option>
+            <option value="Shahjadpur West">Shahjadpur West</option>
+            <option value="Shahjadpur East">Shahjadpur East</option>
+            <option value="Natun Bazar">Natun Bazar</option>
+            <option value="100 Fit Road">100 Fit Road</option>
+        </select>
+    </div>
+    <div class="input-group"><label>Full Address</label><input type="text" id="addr"></div>
+    <div class="input-group"><label>Amount</label><input type="text" id="amt"></div>
+    <div class="input-group"><label>Mobile</label><input type="text" id="mob"></div>
+    <button class="btn" onclick="generateInvoice()">GENERATE & DOWNLOAD</button>
+</div>
+
+<div id="result-area" style="display:none; text-align:center;">
+    <p style="color:#28a745; font-weight:bold;">ইনভয়েস তৈরি হয়েছে!</p>
+    <img id="finalImage" src="" alt="Invoice Preview">
+    <br>
+    <a id="downloadBtn" class="dl-link" href="#" download="Invoice.png">Download Now</a>
+    <p style="font-size:12px; color:#666; margin-top:10px;">ডাউনলোড না হলে ছবির ওপর চেপে ধরে 'Save Image' দিন।</p>
+</div>
+
+<canvas id="cvs"></canvas>
+
+<script>
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    let words = text.split(' ');
+    let line = '';
+    for(let n = 0; n < words.length; n++) {
+        let testLine = line + words[n] + ' ';
+        let metrics = ctx.measureText(testLine);
+        let testWidth = metrics.width;
+        if (testWidth > maxWidth && n > 0) {
+            ctx.fillText(line, x, y);
+            line = words[n] + ' ';
+            y += lineHeight;
+        } else {
+            line = testLine;
+        }
+    }
+    ctx.fillText(line, x, y);
+    return y;
+}
+
+function generateInvoice() {
+    const c = document.getElementById('cvs');
+    const ctx = c.getContext('2d');
+    
+    // হাই রেজোলিউশন সাইজ
+    c.width = 600; c.height = 850;
+    
+    // ব্যাকগ্রাউন্ড এবং বর্ডার
+    ctx.fillStyle = "white"; ctx.fillRect(0,0,600,850);
+    ctx.strokeStyle = "#b30000"; ctx.lineWidth = 30; ctx.strokeRect(0,0,600,850);
+    
+    // হেডার
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#b30000"; ctx.font = "bold 55px Arial"; ctx.fillText("CTN-ONLINE", 300, 110);
+    ctx.fillStyle = "#666"; ctx.font = "italic 24px Arial"; ctx.fillText("Connection Invoice", 300, 155);
+    
+    // ডিভাইডার
+    ctx.strokeStyle = "#ddd"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(70, 190); ctx.lineTo(530, 190); ctx.stroke();
+    
+    // ডাটা লিখন (অটোমেটিক লাইন ব্রেকিং সহ)
+    ctx.textAlign = "left";
+    let currentY = 270;
+    const marginX = 80;
+    const valueX = 230;
+    const maxWidth = 300;
+
+    const data = [
+        ["● ID:", document.getElementById('id').value],
+        ["● Name:", document.getElementById('name').value],
+        ["● Area:", document.getElementById('area').value],
+        ["● Address:", document.getElementById('addr').value],
+        ["● Amount:", document.getElementById('amt').value + " TK"],
+        ["● Mobile:", document.getElementById('mob').value]
+    ];
+
+    data.forEach(item => {
+        ctx.fillStyle = "#b30000"; ctx.font = "bold 28px Arial";
+        ctx.fillText(item[0], marginX, currentY);
+        
+        ctx.fillStyle = "black"; ctx.font = "28px Arial";
+        // এখানে টেক্সট র‍্যাপ ফাংশন ব্যবহার করা হয়েছে যাতে লেখা ওভারল্যাপ না হয়
+        currentY = wrapText(ctx, item[1], valueX, currentY, maxWidth, 35);
+        currentY += 50; // পরবর্তী লাইনের জন্য গ্যাপ
+    });
+    
+    // তারিখ ও সময়
+    const dt = new Date().toLocaleString('en-GB', { hour12: true });
+    ctx.textAlign = "center"; ctx.fillStyle = "#888"; ctx.font = "18px Arial";
+    ctx.fillText("Issued On: " + dt, 300, 750);
+    ctx.fillStyle = "#b30000"; ctx.font = "bold 22px Arial";
+    ctx.fillText("Thank you for being with CTN-ONLINE", 300, 800);
+    
+    // প্রিভিউ দেখানো
+    const dataURL = c.toDataURL("image/png");
+    document.getElementById('finalImage').src = dataURL;
+    const dlBtn = document.getElementById('downloadBtn');
+    dlBtn.href = dataURL;
+    dlBtn.download = "Invoice_" + (document.getElementById('id').value || "New") + ".png";
+    
+    document.getElementById('result-area').style.display = 'block';
+    window.scrollTo(0, document.body.scrollHeight);
+}
+</script>
+</body>
+</html>
